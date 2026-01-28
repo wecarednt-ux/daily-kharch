@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<title>Daily Kharch Manager</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+body { font-family: Arial; background:#f2f2f2; padding:10px; }
+h2 { text-align:center; }
+input, button, select {
+  padding:8px; margin:5px 0; width:100%;
+}
+table { width:100%; border-collapse: collapse; margin-top:10px; }
+th, td { border:1px solid #ccc; padding:6px; text-align:center; }
+th { background:#ddd; }
+.actions button { margin:2px; }
+.total { font-size:18px; margin-top:10px; font-weight:bold; }
+.container { max-width:600px; margin:auto; background:#fff; padding:15px; border-radius:8px; }
+</style>
+</head>
+<body>
+
+<div class="container">
+<h2>📒 Daily Kharch Hisab</h2>
+
+<label>Date</label>
+<input type="date" id="date">
+
+<label>Item</label>
+<input id="item" placeholder="Jaise: Chai, Petrol">
+
+<label>Amount</label>
+<input id="amount" type="number" placeholder="₹">
+
+<button onclick="addItem()">➕ Add Item</button>
+<button onclick="exportTxt()">📤 Export TXT</button>
+
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Amount</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody id="list"></tbody>
+</table>
+
+<div class="total">Aaj ka Total: ₹ <span id="dayTotal">0</span></div>
+<div class="total">Is Month ka Total: ₹ <span id="monthTotal">0</span></div>
+</div>
+
+<script>
+const store = JSON.parse(localStorage.getItem("kharchData")) || {};
+document.getElementById("date").valueAsDate = new Date();
+
+function addItem() {
+  const date = document.getElementById("date").value;
+  const item = document.getElementById("item").value;
+  const amount = Number(document.getElementById("amount").value);
+
+  if (!date || !item || !amount) return alert("Sab field bharo");
+
+  if (!store[date]) store[date] = [];
+  store[date].push({ item, amount });
+
+  localStorage.setItem("kharchData", JSON.stringify(store));
+  document.getElementById("item").value = "";
+  document.getElementById("amount").value = "";
+
+  render();
+}
+
+function render() {
+  const date = document.getElementById("date").value;
+  const list = document.getElementById("list");
+  list.innerHTML = "";
+
+  let dayTotal = 0;
+  (store[date] || []).forEach((d, i) => {
+    dayTotal += d.amount;
+    list.innerHTML += `
+      <tr>
+        <td>${d.item}</td>
+        <td>₹${d.amount}</td>
+        <td class="actions">
+          <button onclick="delItem('${date}',${i})">❌</button>
+        </td>
+      </tr>`;
+  });
+
+  document.getElementById("dayTotal").innerText = dayTotal;
+  calcMonthTotal();
+}
+
+function delItem(date, index) {
+  store[date].splice(index,1);
+  localStorage.setItem("kharchData", JSON.stringify(store));
+  render();
+}
+
+function calcMonthTotal() {
+  const month = document.getElementById("date").value.slice(0,7);
+  let total = 0;
+  for (let d in store) {
+    if (d.startsWith(month)) {
+      store[d].forEach(i => total += i.amount);
+    }
+  }
+  document.getElementById("monthTotal").innerText = total;
+}
+
+function exportTxt() {
+  const date = document.getElementById("date").value;
+  let text = `Kharch Date: ${date}\n\n`;
+  let total = 0;
+
+  (store[date] || []).forEach(d => {
+    text += `${d.item} : ₹${d.amount}\n`;
+    total += d.amount;
+  });
+
+  text += `\nTotal: ₹${total}`;
+
+  const blob = new Blob([text], {type:"text/plain"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `kharch_${date}.txt`;
+  a.click();
+}
+
+document.getElementById("date").addEventListener("change", render);
+render();
+</script>
+
+</body>
+</html>
